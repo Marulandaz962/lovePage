@@ -22,6 +22,7 @@ import JardinFinal from '../components/JardinFinal.astro';
     <p class="firma">{config.firma}</p>
     <p class="ruta">Pereira <IconoTulipan size={16} /> Londres</p>
     <a class="farito" href="/farito">Una luz para ti, Farito</a>
+    <a class="raindance" href="/raindance">Raindance: nuestra canción</a>
   </footer>
   <JardinFinal />
 </Layout>
@@ -50,4 +51,18 @@ import JardinFinal from '../components/JardinFinal.astro';
     box-shadow: 0 6px 20px rgba(30, 58, 95, 0.25), 0 0 16px rgba(232, 200, 114, 0.25);
   }
   .farito::before { content: '\2726'; margin-right: 0.5rem; color: var(--dorado-suave); }
+  .raindance {
+    display: inline-block;
+    margin: 1.2rem 0 0 0.6rem;
+    padding: 0.6rem 1.4rem;
+    border-radius: 999px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: #fde3ec;
+    text-decoration: none;
+    background: linear-gradient(150deg, #15294a, #24426b);
+    box-shadow: 0 6px 20px rgba(30, 58, 95, 0.25), 0 0 16px rgba(244, 166, 193, 0.3);
+  }
+  .raindance::before { content: '\2602'; margin-right: 0.5rem; color: var(--rosa); }
 </style>

@@ -1,0 +1,965 @@
+---
+import Layout from '../layouts/Layout.astro';
+import IconoTulipan from '../components/IconoTulipan.astro';
+import { config } from '../config';
+import { textos, gotas, significado, escuchar, pregunta } from '../data/raindance';
+---
+
+<Layout titulo="Raindance">
+  <section
+    id="escena"
+    class="escena"
+    role="button"
+    tabindex="0"
+    aria-label="Toca para que empiece a llover"
+  >
+    <div class="cielo-noche" aria-hidden="true"></div>
+    <div class="cielo-tarde" aria-hidden="true"></div>
+    <div class="suelo" aria-hidden="true"></div>
+
+    <canvas id="lluvia" class="lluvia" aria-hidden="true"></canvas>
+
+    <div class="pareja" id="pareja" aria-hidden="true">
+      <div class="giro">
+        <div class="alma yo"><span class="brillo"></span><span class="ciudad">{config.ciudades.yo.nombre}</span></div>
+        <div class="alma tu"><span class="brillo"></span><span class="ciudad">{config.ciudades.ella.nombre}</span></div>
+      </div>
+    </div>
+
+    <div class="relato">
+      <div class="pantalla p-inicio">
+        <h1 class="titulo">{textos.titulo}</h1>
+        <p class="artista">{textos.artista}</p>
+        <p class="subtitulo">{textos.subtitulo}</p>
+        <p class="tocar">{textos.tocar}</p>
+      </div>
+
+      <div class="pantalla p-relato">
+        <p class="tema" id="tema"></p>
+        <p class="frase" id="frase" aria-live="polite"></p>
+        <p class="contador" id="contador"></p>
+      </div>
+
+      <div class="pantalla p-baile">
+        <p class="saludo-baile">{textos.saludoBaile}</p>
+        <p class="texto-baile">{textos.textoBaile}</p>
+      </div>
+    </div>
+
+    <div class="abajo">
+      <button type="button" class="boton" id="bailar" hidden>{textos.botonBaile}</button>
+      <a class="bajar" href="#cancion">
+        {textos.bajar}
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+      </a>
+    </div>
+  </section>
+
+  <canvas id="fondo-petalos" class="fondo-petalos" aria-hidden="true"></canvas>
+
+  <main id="contenido" inert>
+    <section class="seccion" id="cancion" aria-labelledby="t-cancion">
+      <h2 id="t-cancion">{significado.titulo}</h2>
+      <p class="intro-seccion">{significado.texto}</p>
+      <ol class="gotas">
+        {gotas.map((g, i) => (
+          <li>
+            <p class="numero" aria-hidden="true">{String(i + 1).padStart(2, '0')}</p>
+            <h3>{g.titulo}</h3>
+            <p class="etiqueta">{significado.cancion}</p>
+            <p class="texto-cancion">{g.cancion}</p>
+            <p class="etiqueta rosa">{significado.nosotros}</p>
+            <p class="texto-nosotros">{g.nosotros}</p>
+          </li>
+        ))}
+      </ol>
+    </section>
+
+    <section class="seccion escuchar" aria-labelledby="t-escuchar">
+      <h2 id="t-escuchar">{escuchar.titulo}</h2>
+      <p class="intro-seccion">{escuchar.texto}</p>
+      <div class="botones-escuchar">
+        <a class="boton" href={escuchar.spotify} target="_blank" rel="noopener">Spotify</a>
+        <a class="boton" href={escuchar.youtube} target="_blank" rel="noopener">YouTube</a>
+      </div>
+    </section>
+
+    <section class="seccion pregunta" id="pregunta" aria-labelledby="t-pregunta">
+      <IconoTulipan size={40} />
+      <h2 id="t-pregunta">{pregunta.titulo}</h2>
+      <p class="texto-pregunta">{pregunta.texto}</p>
+      <form id="form-pregunta">
+        <label for="respuesta" class="oculto">Tu respuesta</label>
+        <textarea id="respuesta" rows="6" maxlength="5000" required placeholder={pregunta.placeholder}></textarea>
+        <button type="submit" class="boton" id="enviar">{pregunta.boton}</button>
+      </form>
+      <div class="gracias" id="gracias" aria-live="polite" hidden>
+        <p class="gracias-texto">{pregunta.gracias}</p>
+        <blockquote id="su-respuesta"></blockquote>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p class="firma">{config.firma}</p>
+    <p class="ruta">Pereira <IconoTulipan size={16} /> Londres</p>
+    <div class="enlaces">
+      <a href="/">Volver a nuestro rincón</a>
+      <button type="button" id="otra-vez">Que vuelva a llover</button>
+    </div>
+  </footer>
+</Layout>
+
+<style>
+  /* ---------- Escena ---------- */
+  .escena {
+    position: relative;
+    height: 100vh;
+    height: 100dvh;
+    min-height: 480px;
+    overflow: hidden;
+    cursor: pointer;
+    outline: none;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    color: var(--blanco);
+    --p: 0;
+  }
+  .escena.baile { cursor: default; color: var(--texto); }
+
+  .cielo-noche, .cielo-tarde, .suelo, .lluvia { position: absolute; inset: 0; }
+  .cielo-noche { background: linear-gradient(180deg, #0b1830 0%, #15294a 45%, #24426b 100%); }
+  .cielo-tarde {
+    background: linear-gradient(180deg, #f9d4e0 0%, #fbe3e4 40%, #fdf0e1 70%, #eaf6fd 100%);
+    opacity: 0;
+    transition: opacity 5s ease;
+  }
+  .baile .cielo-tarde { opacity: 1; }
+
+  .suelo {
+    top: auto;
+    height: 24%;
+    background: linear-gradient(180deg, rgba(10, 22, 42, 0.85), rgba(8, 16, 32, 0.95));
+    border-top: 1px solid rgba(232, 200, 114, 0.18);
+    transition: background 5s ease, border-color 5s ease;
+  }
+  .suelo::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 22%;
+    width: min(70vw, 420px);
+    height: 34%;
+    transform: translateX(-50%);
+    border-radius: 50%;
+    background: radial-gradient(ellipse, rgba(232, 200, 114, calc(0.08 + var(--p) * 0.22)), transparent 70%);
+    transition: background 1.5s ease;
+  }
+  .baile .suelo { background: linear-gradient(180deg, rgba(244, 166, 193, 0.35), rgba(232, 106, 146, 0.25)); border-color: rgba(232, 106, 146, 0.3); }
+
+  .lluvia { width: 100%; height: 100%; pointer-events: none; }
+
+  /* Las dos luces: tú y yo. Se acercan con cada gota y al final bailan. */
+  .pareja {
+    position: absolute;
+    left: 50%;
+    top: 70%;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+  }
+  .giro { position: absolute; inset: 0; }
+  .alma {
+    --sep: calc((1 - var(--p)) * min(38vw, 340px) + 20px);
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 0;
+    height: 0;
+    transition: transform 2.2s cubic-bezier(0.45, 0, 0.2, 1);
+    opacity: 0;
+  }
+  .despierta .alma { opacity: 1; transition: transform 2.2s cubic-bezier(0.45, 0, 0.2, 1), opacity 2s ease; }
+  .alma.yo { transform: translateX(calc(var(--sep) * -1)); }
+  .alma.tu { transform: translateX(var(--sep)); }
+  .brillo {
+    position: absolute;
+    width: 22px;
+    height: 22px;
+    left: -11px;
+    top: -11px;
+    border-radius: 50%;
+    animation: latido 3.2s ease-in-out infinite;
+  }
+  .yo .brillo {
+    background: radial-gradient(circle, #fffbe9 25%, #e8c872 70%);
+    box-shadow: 0 0 18px 6px rgba(232, 200, 114, 0.55), 0 0 60px 14px rgba(232, 200, 114, 0.18);
+  }
+  .tu .brillo {
+    background: radial-gradient(circle, #f2faff 25%, #8ecdf0 70%);
+    box-shadow: 0 0 18px 6px rgba(142, 205, 240, 0.65), 0 0 60px 14px rgba(191, 227, 247, 0.25);
+    animation-delay: -1.6s;
+  }
+  @keyframes latido { 50% { transform: scale(1.18); } }
+  .ciudad {
+    position: absolute;
+    top: 20px;
+    left: 0;
+    transform: translateX(-50%);
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: rgba(255, 253, 248, 0.6);
+    white-space: nowrap;
+    transition: opacity 1.5s ease;
+  }
+  .final .ciudad { opacity: 0; }
+
+  /* El baile: las dos luces giran una alrededor de la otra */
+  .final .giro { animation: bailar 7s linear infinite; }
+  .final .pareja { animation: mecer 3.5s ease-in-out infinite; }
+  @keyframes bailar { to { transform: rotate(360deg); } }
+  @keyframes mecer { 50% { transform: translateY(-14px); } }
+
+  /* ---------- Textos ---------- */
+  .relato {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 9%;
+    padding: 0 22px;
+    text-align: center;
+    display: grid;
+    pointer-events: none;
+  }
+  .pantalla {
+    grid-area: 1 / 1;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 1.4s ease, visibility 1.4s;
+  }
+  .despierta .p-inicio { opacity: 1; visibility: visible; }
+  .lluvia-activa .p-inicio { opacity: 0; visibility: hidden; }
+  .lluvia-activa .p-relato { opacity: 1; visibility: visible; transition-delay: 1s; }
+  .baile .p-relato { opacity: 0; visibility: hidden; transition-delay: 0s; }
+  .baile .p-baile { opacity: 1; visibility: visible; transition-delay: 1.5s; }
+
+  .titulo {
+    font-family: var(--manuscrita);
+    font-weight: 400;
+    font-size: clamp(3.6rem, 17vw, 6rem);
+    line-height: 1.1;
+    color: var(--dorado-claro);
+    text-shadow: 0 0 24px rgba(232, 200, 114, 0.45);
+  }
+  .artista {
+    margin-top: 0.2rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--rosa);
+  }
+  .subtitulo {
+    margin-top: 0.9rem;
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: clamp(1.05rem, 4.4vw, 1.3rem);
+    color: rgba(255, 253, 248, 0.85);
+  }
+  .tocar {
+    margin-top: 2.2rem;
+    font-size: 0.85rem;
+    letter-spacing: 0.08em;
+    color: rgba(255, 253, 248, 0.7);
+    animation: respira 2.8s ease-in-out infinite;
+  }
+  @keyframes respira { 50% { opacity: 0.35; } }
+
+  .tema {
+    min-height: 1.4em;
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: var(--rosa);
+    transition: opacity 0.35s ease;
+  }
+  .frase {
+    margin: 0.6rem auto 0;
+    max-width: 28em;
+    min-height: 6.4em;
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: clamp(1.08rem, 4.5vw, 1.35rem);
+    line-height: 1.6;
+    color: var(--blanco);
+    text-shadow: 0 2px 14px rgba(5, 12, 26, 0.7);
+    transition: opacity 0.35s ease, transform 0.35s ease;
+  }
+  .cambiando .frase, .cambiando .tema { opacity: 0; }
+  .cambiando .frase { transform: translateY(6px); }
+  .contador {
+    margin-top: 0.8rem;
+    font-size: 0.78rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--dorado-suave);
+  }
+
+  .saludo-baile {
+    font-family: var(--manuscrita);
+    font-size: clamp(3.4rem, 15vw, 5.4rem);
+    line-height: 1.15;
+    color: var(--rosa-fuerte);
+    text-shadow: 0 2px 16px rgba(255, 253, 248, 0.8);
+  }
+  .texto-baile {
+    margin: 0.4rem auto 0;
+    max-width: 30em;
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: clamp(1rem, 4vw, 1.2rem);
+    line-height: 1.6;
+    color: var(--texto);
+  }
+
+  .abajo {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: max(5%, calc(env(safe-area-inset-bottom) + 18px));
+    display: grid;
+    justify-items: center;
+  }
+  .abajo > * { grid-area: 1 / 1; white-space: nowrap; }
+  .abajo .boton { margin: 0; animation: entra 1.4s ease both; }
+  .baile .abajo .boton { display: none; }
+  .bajar {
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 1.4s ease 3s, visibility 1.4s 3s;
+    padding: 0.7rem 1.6rem 0.4rem;
+    border-radius: 999px;
+    background: rgba(255, 253, 248, 0.75);
+    box-shadow: 0 6px 20px rgba(30, 58, 95, 0.12);
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    font-size: 0.85rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--texto);
+    text-decoration: none;
+  }
+  .baile .bajar { opacity: 1; visibility: visible; }
+  .bajar svg { fill: none; stroke: var(--rosa-fuerte); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; animation: rebote 1.8s ease-in-out infinite; }
+  @keyframes rebote { 50% { transform: translateY(5px); } }
+
+  @media (orientation: landscape) and (max-height: 520px) {
+    .relato { top: 4%; }
+    .titulo { font-size: clamp(2.8rem, 15vh, 3.8rem); }
+    .tocar { margin-top: 0.8rem; }
+    .frase { font-size: 1rem; min-height: 0; }
+    .pareja { top: 74%; }
+    .saludo-baile { font-size: 2.4rem; }
+    .texto-baile { font-size: 0.95rem; }
+  }
+
+  /* ---------- Botón ---------- */
+  .boton {
+    display: inline-block;
+    margin-top: 1.4rem;
+    font: 600 1rem var(--sans);
+    letter-spacing: 0.06em;
+    color: var(--texto);
+    text-decoration: none;
+    padding: 0.85rem 2.2rem;
+    border-radius: 999px;
+    border: 1.5px solid var(--dorado);
+    background: linear-gradient(135deg, #fff9e6, var(--dorado-claro));
+    box-shadow: 0 6px 24px rgba(212, 175, 55, 0.35);
+    cursor: pointer;
+    transition: transform 0.25s ease, box-shadow 0.25s ease, opacity 0.3s ease;
+  }
+  .boton:focus-visible { outline: 2px solid var(--rosa-fuerte); outline-offset: 3px; }
+  .boton:disabled { opacity: 0.6; cursor: default; }
+  @media (hover: hover) {
+    .boton:not(:disabled):hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(212, 175, 55, 0.5); }
+  }
+  @keyframes entra {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  /* ---------- Fondo: lluvia de pétalos con destellos dorados ---------- */
+  .fondo-petalos {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    pointer-events: none;
+    background: linear-gradient(180deg, #fdf3f6 0%, #fff9f2 50%, #fdeef3 100%);
+  }
+  .escena { z-index: 2; }
+  main, footer { position: relative; z-index: 1; }
+
+  /* ---------- Contenido debajo ---------- */
+  main { width: min(100% - 32px, 640px); margin: 0 auto; padding: 1rem 0 3rem; }
+  .seccion { margin-top: 3.5rem; }
+  h2 {
+    font-family: var(--serif);
+    font-style: italic;
+    font-weight: 400;
+    font-size: clamp(1.6rem, 6vw, 2.1rem);
+    text-align: center;
+  }
+  h2::after {
+    content: '';
+    display: block;
+    width: 60px;
+    height: 2px;
+    margin: 0.7rem auto 0;
+    background: linear-gradient(90deg, transparent, var(--dorado), transparent);
+  }
+  .intro-seccion { margin-top: 0.9rem; text-align: center; color: var(--texto-suave); line-height: 1.6; }
+
+  .gotas { list-style: none; margin-top: 2rem; display: grid; gap: 1.1rem; }
+  .gotas li {
+    position: relative;
+    padding: 1.5rem 1.4rem 1.4rem;
+    border-radius: 18px;
+    background: linear-gradient(160deg, #13294b, #1e3a5f 70%, #2a4a73);
+    color: var(--blanco);
+    box-shadow: 0 10px 28px rgba(30, 58, 95, 0.18);
+    overflow: hidden;
+  }
+  .gotas li::before {
+    content: '';
+    position: absolute;
+    right: 1.2rem;
+    top: 1.3rem;
+    width: 16px;
+    height: 22px;
+    border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
+    background: linear-gradient(180deg, #fff3f7, var(--rosa));
+    clip-path: polygon(50% 0, 100% 62%, 100% 100%, 0 100%, 0 62%);
+    filter: drop-shadow(0 0 6px rgba(244, 166, 193, 0.7));
+  }
+  .numero { font-size: 0.75rem; letter-spacing: 0.2em; color: var(--dorado-suave); }
+  .gotas h3 {
+    margin-top: 0.2rem;
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: 1.3rem;
+  }
+  .etiqueta {
+    margin-top: 1rem;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--dorado-suave);
+  }
+  .etiqueta.rosa { color: var(--rosa); }
+  .texto-cancion { margin-top: 0.3rem; line-height: 1.65; color: rgba(255, 253, 248, 0.82); }
+  .texto-nosotros { margin-top: 0.3rem; font-family: var(--serif); font-style: italic; font-size: 1.05rem; line-height: 1.7; }
+
+  .escuchar { text-align: center; }
+  .botones-escuchar { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 0.8rem; }
+
+  .pregunta {
+    padding: 2.2rem clamp(1.2rem, 5vw, 2.2rem);
+    border-radius: 20px;
+    background: linear-gradient(160deg, var(--blanco), #fff4f8);
+    border: 1.5px solid var(--rosa);
+    text-align: center;
+  }
+  .pregunta h2 { margin-top: 0.4rem; }
+  .texto-pregunta { margin-top: 1rem; font-family: var(--serif); font-size: 1.08rem; line-height: 1.7; }
+  form { margin-top: 1.4rem; }
+  textarea {
+    width: 100%;
+    padding: 1rem;
+    border-radius: 14px;
+    border: 1px solid rgba(30, 58, 95, 0.2);
+    background: #fff;
+    font: 1rem/1.6 var(--sans);
+    color: var(--texto);
+    resize: vertical;
+  }
+  textarea:focus-visible { outline: 2px solid var(--rosa); outline-offset: 1px; }
+  .gracias { margin-top: 1.4rem; animation: entra 1.4s ease both; }
+  .gracias-texto {
+    font-family: var(--manuscrita);
+    font-size: clamp(1.9rem, 7.5vw, 2.5rem);
+    color: var(--rosa-fuerte);
+    line-height: 1.3;
+  }
+  .gracias blockquote {
+    margin-top: 1.2rem;
+    padding: 1rem 1.2rem;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.7);
+    border-left: 4px solid var(--dorado-suave);
+    text-align: left;
+    font-family: var(--serif);
+    font-style: italic;
+    line-height: 1.7;
+    color: var(--texto-suave);
+    white-space: pre-line;
+  }
+
+  .oculto {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  /* ---------- Pie ---------- */
+  footer {
+    text-align: center;
+    padding: 2rem 16px 2.5rem;
+    border-top: 1px solid rgba(212, 175, 55, 0.25);
+    width: min(100% - 32px, 640px);
+    margin: 0 auto;
+  }
+  .firma { font-family: var(--manuscrita); font-size: 2rem; color: var(--rosa-fuerte); }
+  .ruta { margin-top: 0.3rem; font-size: 0.85rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--dorado); }
+  .enlaces { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem 1.4rem; margin-top: 1.2rem; }
+  .enlaces a, .enlaces button {
+    font: 0.9rem var(--sans);
+    color: var(--texto-suave);
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+</style>
+
+<script define:vars={{ gotas, textos, preguntaTexto: pregunta.texto, hoja: config.hojaRespuestas }}>
+  const CLAVE = 'raindance-baile';
+  const CLAVE_RESPUESTA = 'raindance-respuesta';
+  const sinMovimiento = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const espera = (ms) => (sinMovimiento ? Math.min(ms, 600) : ms);
+
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+
+  const escena = document.getElementById('escena');
+  const canvas = document.getElementById('lluvia');
+  const ctx = canvas.getContext('2d');
+  const relato = document.querySelector('.p-relato');
+  const tema = document.getElementById('tema');
+  const frase = document.getElementById('frase');
+  const contador = document.getElementById('contador');
+  const botonBailar = document.getElementById('bailar');
+  const contenido = document.getElementById('contenido');
+
+  let fase = 'inicio';
+  let vistas = 0;
+  let listoPara = 0;
+
+  // ---------- La lluvia (canvas) ----------
+  const lluvia = { w: 0, h: 0, suelo: 0, intensidad: 0.3, petalos: 0, gotas: [], ondas: [] };
+  const COLORES_PETALO = ['#f4a6c1', '#e86a92', '#f9c9d8', '#f6e7b8'];
+
+  function medir() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const r = escena.getBoundingClientRect();
+    lluvia.w = r.width;
+    lluvia.h = r.height;
+    lluvia.suelo = r.height * 0.76;
+    canvas.width = Math.round(r.width * dpr);
+    canvas.height = Math.round(r.height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const total = Math.round(Math.min(220, (r.width * r.height) / 4200) * (sinMovimiento ? 0.4 : 1));
+    while (lluvia.gotas.length < total) lluvia.gotas.push(nuevaGota(true));
+    lluvia.gotas.length = total;
+  }
+
+  function nuevaGota(enCualquierLugar) {
+    const petalo = Math.random() < lluvia.petalos;
+    const z = 0.4 + Math.random() * 0.6; // profundidad: las lejanas son más pequeñas y lentas
+    return {
+      x: Math.random() * (lluvia.w + 80) - 40,
+      y: enCualquierLugar ? Math.random() * lluvia.h : -20 - Math.random() * 80,
+      z,
+      fin: lluvia.suelo + Math.random() * (lluvia.h - lluvia.suelo),
+      petalo,
+      color: COLORES_PETALO[Math.floor(Math.random() * COLORES_PETALO.length)],
+      giro: Math.random() * Math.PI * 2,
+      vg: (Math.random() - 0.5) * 0.08,
+      fase: Math.random() * Math.PI * 2,
+      activa: Math.random() < lluvia.intensidad,
+    };
+  }
+
+  function onda(x, y, grande) {
+    lluvia.ondas.push({ x, y, r: grande ? 4 : 1, max: grande ? 70 + Math.random() * 30 : 8 + Math.random() * 10, grande });
+  }
+
+  let anterior = performance.now();
+  function dibujar(t) {
+    const dt = Math.min(50, t - anterior) / 16.67;
+    anterior = t;
+    const { w, h } = lluvia;
+    ctx.clearRect(0, 0, w, h);
+    const viento = 0.18;
+    const velocidad = sinMovimiento ? 0.4 : 1;
+
+    ctx.lineCap = 'round';
+    for (let i = 0; i < lluvia.gotas.length; i++) {
+      const g = lluvia.gotas[i];
+      if (g.petalo) {
+        g.y += (1.1 + g.z * 1.2) * dt * velocidad;
+        g.fase += 0.03 * dt;
+        g.x += Math.sin(g.fase) * 0.6 * dt + viento * 0.5 * dt;
+        g.giro += g.vg * dt;
+        if (g.activa) {
+          ctx.save();
+          ctx.translate(g.x, g.y);
+          ctx.rotate(g.giro);
+          ctx.globalAlpha = 0.55 + g.z * 0.4;
+          ctx.fillStyle = g.color;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 3.5 * g.z + 2, 6 * g.z + 3, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        if (g.y > h + 20) lluvia.gotas[i] = nuevaGota(false);
+      } else {
+        const v = (9 + g.z * 9) * dt * velocidad;
+        g.y += v;
+        g.x += v * viento;
+        if (g.activa) {
+          const largo = 8 + g.z * 14;
+          ctx.globalAlpha = 0.15 + g.z * 0.4;
+          ctx.strokeStyle = '#cfe6fb';
+          ctx.lineWidth = 0.6 + g.z * 0.9;
+          ctx.beginPath();
+          ctx.moveTo(g.x, g.y);
+          ctx.lineTo(g.x - largo * viento, g.y - largo);
+          ctx.stroke();
+        }
+        if (g.y >= g.fin) {
+          if (g.activa && Math.random() < 0.5) onda(g.x, g.fin, false);
+          lluvia.gotas[i] = nuevaGota(false);
+        }
+      }
+    }
+
+    // Ondas en los charcos y donde ella toca
+    for (let i = lluvia.ondas.length - 1; i >= 0; i--) {
+      const o = lluvia.ondas[i];
+      o.r += (o.grande ? 1.6 : 0.5) * dt;
+      const vida = 1 - o.r / o.max;
+      if (vida <= 0) { lluvia.ondas.splice(i, 1); continue; }
+      ctx.globalAlpha = vida * (o.grande ? 0.8 : 0.4);
+      ctx.strokeStyle = o.grande ? (lluvia.petalos > 0.5 ? '#e86a92' : '#f6e7b8') : '#cfe6fb';
+      ctx.lineWidth = o.grande ? 1.6 : 0.8;
+      ctx.beginPath();
+      ctx.ellipse(o.x, o.y, o.r, o.r * (o.y > lluvia.suelo ? 0.32 : 1), 0, 0, Math.PI * 2);
+      ctx.stroke();
+      if (o.grande && o.r > 18) {
+        ctx.globalAlpha = vida * 0.4;
+        ctx.beginPath();
+        ctx.ellipse(o.x, o.y, o.r - 14, (o.r - 14) * (o.y > lluvia.suelo ? 0.32 : 1), 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+    ctx.globalAlpha = 1;
+    requestAnimationFrame(dibujar);
+  }
+
+  // Cambia cuántas gotas caen (o si son pétalos) poco a poco, a medida que se renuevan
+  function llover(intensidad) {
+    lluvia.intensidad = intensidad;
+    lluvia.gotas.forEach((g) => { if (!g.activa && Math.random() < intensidad) g.activa = true; });
+  }
+  function florecer() {
+    const pasos = sinMovimiento ? 1 : 40;
+    let n = 0;
+    const id = setInterval(() => {
+      n++;
+      lluvia.petalos = Math.min(1, n / pasos);
+      llover(Math.max(0.35, 1 - n / pasos * 0.6));
+      if (n >= pasos) clearInterval(id);
+    }, 150);
+  }
+
+  medir();
+  new ResizeObserver(medir).observe(escena);
+  requestAnimationFrame(dibujar);
+
+  // ---------- La historia ----------
+  let temporizadorFrase;
+  function mostrar(titulo, texto) {
+    relato.classList.add('cambiando');
+    clearTimeout(temporizadorFrase);
+    temporizadorFrase = setTimeout(() => {
+      tema.textContent = titulo;
+      frase.textContent = texto;
+      relato.classList.remove('cambiando');
+    }, sinMovimiento ? 0 : 350);
+  }
+
+  // 1. Empieza a llover
+  function empezar() {
+    if (fase !== 'inicio') return;
+    fase = 'lluvia';
+    escena.classList.add('lluvia-activa');
+    escena.setAttribute('aria-label', 'Toca la lluvia para descubrir la canción');
+    llover(1);
+    setTimeout(() => mostrar('', textos.intro), espera(1200));
+    setTimeout(() => {
+      fase = 'gotas';
+      mostrar('', textos.pista);
+      contador.textContent = `0 de ${gotas.length} gotas`;
+      listoPara = performance.now();
+    }, espera(7000));
+  }
+
+  // 2. Cada toque trae una gota de la canción y acerca las dos luces
+  function tocar(x, y) {
+    onda(x, y, true);
+    if (fase === 'inicio') return empezar();
+    if (fase !== 'gotas' || performance.now() < listoPara) return;
+    const g = gotas[vistas];
+    vistas++;
+    mostrar(g.titulo, g.nosotros);
+    escena.style.setProperty('--p', (vistas / gotas.length).toFixed(3));
+    contador.textContent = `${vistas} de ${gotas.length} gotas`;
+    listoPara = performance.now() + espera(2600);
+    if (vistas === gotas.length) {
+      fase = 'esperando';
+      setTimeout(juntos, espera(6500));
+    }
+  }
+
+  // 3. Las dos luces se encuentran y empiezan a bailar
+  function juntos() {
+    fase = 'final';
+    escena.classList.add('final');
+    contador.textContent = '';
+    mostrar('', textos.final);
+    setTimeout(() => {
+      botonBailar.hidden = false;
+      botonBailar.focus({ preventScroll: true });
+    }, espera(3200));
+  }
+
+  // 4. Deja de llover agua y empiezan a caer pétalos
+  function bailar(inmediato) {
+    fase = 'baile';
+    escena.classList.add('despierta', 'lluvia-activa', 'final', 'baile');
+    escena.style.setProperty('--p', '1');
+    escena.removeAttribute('role');
+    escena.removeAttribute('aria-label');
+    escena.removeAttribute('tabindex');
+    document.body.classList.remove('bloqueado');
+    contenido.inert = false;
+    try { localStorage.setItem(CLAVE, new Date().toISOString()); } catch {}
+    if (inmediato) {
+      lluvia.petalos = 1;
+      lluvia.gotas = lluvia.gotas.map(() => nuevaGota(true));
+      llover(0.4);
+    } else {
+      florecer();
+    }
+  }
+
+  escena.addEventListener('pointerdown', (e) => {
+    if (fase === 'baile' || e.target.closest('button, a')) return;
+    const r = escena.getBoundingClientRect();
+    tocar(e.clientX - r.left, e.clientY - r.top);
+  });
+  escena.addEventListener('keydown', (e) => {
+    if (fase === 'baile' || e.target !== escena) return;
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      tocar(lluvia.w / 2, lluvia.suelo + (lluvia.h - lluvia.suelo) / 2);
+    }
+  });
+  botonBailar.addEventListener('click', () => bailar(false));
+
+  document.getElementById('otra-vez').addEventListener('click', () => {
+    try { localStorage.removeItem(CLAVE); } catch {}
+    window.scrollTo(0, 0);
+    location.reload();
+  });
+
+  // Si ya bailó antes, la recibe la lluvia de pétalos
+  let yaBailo = null;
+  try { yaBailo = localStorage.getItem(CLAVE); } catch {}
+  if (yaBailo) {
+    bailar(true);
+  } else {
+    window.scrollTo(0, 0);
+    document.body.classList.add('bloqueado');
+    escena.focus({ preventScroll: true });
+    requestAnimationFrame(() => requestAnimationFrame(() => escena.classList.add('despierta')));
+  }
+
+  // ---------- Fondo: pétalos de tulipán y destellos dorados ----------
+  (() => {
+    const lienzo = document.getElementById('fondo-petalos');
+    const c = lienzo.getContext('2d');
+    const TONOS = [['#f9c9d8', '#e86a92'], ['#fde3ec', '#f4a6c1'], ['#f4a6c1', '#c94f78'], ['#fff3f7', '#f08aab']];
+    let w = 0, h = 0, petalos = [], destellos = [], visible = false;
+
+    const azar = (a, b) => a + Math.random() * (b - a);
+    const petalo = (arriba) => {
+      const z = azar(0.5, 1);
+      return {
+        x: azar(-20, w + 20), y: arriba ? azar(-60, -10) : azar(0, h), z,
+        tam: azar(7, 13) * z, tono: TONOS[Math.floor(Math.random() * TONOS.length)],
+        giro: azar(0, Math.PI * 2), vg: azar(-0.02, 0.02), fase: azar(0, Math.PI * 2),
+        vol: azar(0.4, 1), // qué tanto se voltea al caer
+      };
+    };
+    const destello = () => ({ x: azar(0, w), y: azar(0, h), tam: azar(1.5, 3.5), fase: azar(0, Math.PI * 2), vel: azar(0.012, 0.03) });
+
+    function medir() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = window.innerWidth; h = window.innerHeight;
+      lienzo.width = Math.round(w * dpr); lienzo.height = Math.round(h * dpr);
+      c.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const np = Math.round(Math.min(46, (w * h) / 22000) * (sinMovimiento ? 0.4 : 1));
+      const nd = Math.round(Math.min(40, (w * h) / 26000));
+      while (petalos.length < np) petalos.push(petalo(false));
+      petalos.length = np;
+      while (destellos.length < nd) destellos.push(destello());
+      destellos.length = nd;
+    }
+
+    // Un pétalo de tulipán: forma de cuchara, más ancha arriba y con punta abajo
+    function dibujarPetalo(p) {
+      const voltea = 0.35 + Math.abs(Math.cos(p.fase * p.vol)) * 0.65;
+      c.save();
+      c.translate(p.x, p.y);
+      c.rotate(p.giro);
+      c.scale(voltea, 1);
+      const t = p.tam;
+      const g = c.createLinearGradient(0, -t, 0, t);
+      g.addColorStop(0, p.tono[0]);
+      g.addColorStop(1, p.tono[1]);
+      c.fillStyle = g;
+      c.globalAlpha = 0.5 + p.z * 0.4;
+      c.beginPath();
+      c.moveTo(0, t);
+      c.bezierCurveTo(-t * 0.9, t * 0.4, -t * 0.8, -t * 0.9, 0, -t);
+      c.bezierCurveTo(t * 0.8, -t * 0.9, t * 0.9, t * 0.4, 0, t);
+      c.fill();
+      c.globalAlpha *= 0.5;
+      c.strokeStyle = '#fffdf8';
+      c.lineWidth = 0.6;
+      c.beginPath();
+      c.moveTo(0, t * 0.8);
+      c.quadraticCurveTo(-t * 0.1, 0, 0, -t * 0.7);
+      c.stroke();
+      c.restore();
+    }
+
+    function dibujarDestello(d) {
+      const brillo = Math.max(0, Math.sin(d.fase));
+      if (brillo < 0.05) return;
+      const r = d.tam * (0.6 + brillo);
+      c.save();
+      c.translate(d.x, d.y);
+      c.globalAlpha = brillo * 0.7;
+      c.fillStyle = '#e8c872';
+      c.shadowColor = 'rgba(232, 200, 114, 0.9)';
+      c.shadowBlur = 8;
+      c.beginPath();
+      c.moveTo(0, -r * 2); c.quadraticCurveTo(0, 0, r * 2, 0);
+      c.quadraticCurveTo(0, 0, 0, r * 2); c.quadraticCurveTo(0, 0, -r * 2, 0);
+      c.quadraticCurveTo(0, 0, 0, -r * 2);
+      c.fill();
+      c.restore();
+    }
+
+    let antes = performance.now();
+    function cuadro(t) {
+      const dt = Math.min(50, t - antes) / 16.67;
+      antes = t;
+      if (visible) {
+        c.clearRect(0, 0, w, h);
+        const vel = sinMovimiento ? 0.3 : 1;
+        destellos.forEach((d, i) => {
+          d.fase += d.vel * dt * vel;
+          if (d.fase > Math.PI * 2) destellos[i] = Object.assign(destello(), { fase: 0 });
+          dibujarDestello(d);
+        });
+        petalos.forEach((p, i) => {
+          p.y += (0.45 + p.z * 0.7) * dt * vel;
+          p.fase += 0.02 * dt * vel;
+          p.x += (Math.sin(p.fase) * 0.5 + 0.15) * dt * vel;
+          p.giro += p.vg * dt * vel;
+          if (p.y > h + 30 || p.x > w + 40) petalos[i] = petalo(true);
+          dibujarPetalo(p);
+        });
+      }
+      requestAnimationFrame(cuadro);
+    }
+
+    medir();
+    window.addEventListener('resize', medir);
+    // Solo se anima cuando el contenido de abajo está a la vista
+    new IntersectionObserver(([e]) => { visible = e.intersectionRatio < 0.98; }, { threshold: [0.98, 1] }).observe(escena);
+    requestAnimationFrame(cuadro);
+  })();
+
+  // ---------- La pregunta ----------
+  const form = document.getElementById('form-pregunta');
+  const campo = document.getElementById('respuesta');
+  const enviar = document.getElementById('enviar');
+  const gracias = document.getElementById('gracias');
+  const suRespuesta = document.getElementById('su-respuesta');
+
+  function mostrarGracias(texto) {
+    form.hidden = true;
+    gracias.hidden = false;
+    suRespuesta.textContent = texto;
+  }
+
+  try {
+    const guardada = JSON.parse(localStorage.getItem(CLAVE_RESPUESTA) || 'null');
+    if (guardada?.texto) mostrarGracias(guardada.texto);
+  } catch {}
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const texto = campo.value.trim();
+    if (!texto) return campo.focus();
+    enviar.disabled = true;
+    const fecha = new Date().toISOString();
+    try { localStorage.setItem(CLAVE_RESPUESTA, JSON.stringify({ texto, fecha })); } catch {}
+    mostrarGracias(texto);
+
+    // Te llega a tu hoja de cálculo, igual que en las otras páginas
+    if (!hoja) return;
+    try {
+      await fetch(hoja, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          fecha,
+          carta: '',
+          asunto: 'Raindance: bailar bajo la lluvia',
+          pregunta: preguntaTexto,
+          respuesta: texto,
+        }),
+      });
+    } catch {}
+  });
+</script>
